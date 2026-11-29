@@ -22,6 +22,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   Object? firebaseStartupError;
+
   try {
     await Firebase.initializeApp();
   } catch (error, stackTrace) {
@@ -30,13 +31,18 @@ Future<void> main() async {
     debugPrintStack(stackTrace: stackTrace);
   }
 
-  runApp(VehicleMarketApp(firebaseStartupError: firebaseStartupError));
+  runApp(VehicleMarketApp(
+    firebaseStartupError: firebaseStartupError,
+  ));
 }
 
 class VehicleMarketApp extends StatelessWidget {
   final Object? firebaseStartupError;
 
-  const VehicleMarketApp({super.key, this.firebaseStartupError});
+  const VehicleMarketApp({
+    super.key,
+    this.firebaseStartupError,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +55,9 @@ class VehicleMarketApp extends StatelessWidget {
       ),
       home: firebaseStartupError == null
           ? const AuthGate()
-          : FirebaseStartupErrorPage(error: firebaseStartupError!),
+          : FirebaseStartupErrorPage(
+              error: firebaseStartupError!,
+            ),
     );
   }
 }
@@ -57,7 +65,10 @@ class VehicleMarketApp extends StatelessWidget {
 class FirebaseStartupErrorPage extends StatelessWidget {
   final Object error;
 
-  const FirebaseStartupErrorPage({super.key, required this.error});
+  const FirebaseStartupErrorPage({
+    super.key,
+    required this.error,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -69,16 +80,23 @@ class FirebaseStartupErrorPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 64, color: Colors.red),
+              const Icon(
+                Icons.cloud_off,
+                size: 64,
+                color: Colors.red,
+              ),
               const SizedBox(height: 16),
               const Text(
                 'Firebase શરૂ થઈ શક્યું નથી.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               const Text(
-                'આ ભૂલનો મેસેજ સ્ક્રીનશોટમાં મોકલો, જેથી યોગ્ય સુધારો કરી શકાય.',
+                'આ ભૂલનો મેસેજ સ્ક્રીનશોટમાં મોકલો.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -104,16 +122,27 @@ class LanguageMenu extends StatelessWidget {
       icon: const Icon(Icons.language),
       onSelected: (value) {
         currentLanguage = value;
-        (context as Element).markNeedsBuild();
+
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const HomePage()),
+          MaterialPageRoute(
+            builder: (_) => const HomePage(),
+          ),
         );
       },
       itemBuilder: (context) => const [
-        PopupMenuItem(value: 'ગુજરાતી', child: Text('ગુજરાતી')),
-        PopupMenuItem(value: 'હિન્દી', child: Text('हिन्दी')),
-        PopupMenuItem(value: 'English', child: Text('English')),
+        PopupMenuItem(
+          value: 'ગુજરાતી',
+          child: Text('ગુજરાતી'),
+        ),
+        PopupMenuItem(
+          value: 'હિન્દી',
+          child: Text('हिन्दी'),
+        ),
+        PopupMenuItem(
+          value: 'English',
+          child: Text('English'),
+        ),
       ],
     );
   }
@@ -142,9 +171,12 @@ class AuthGate extends StatelessWidget {
           );
         }
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState ==
+            ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
           );
         }
 
@@ -164,7 +196,8 @@ class PhoneLoginPage extends StatefulWidget {
   const PhoneLoginPage({super.key});
 
   @override
-  State<PhoneLoginPage> createState() => _PhoneLoginPageState();
+  State<PhoneLoginPage> createState() =>
+      _PhoneLoginPageState();
 }
 
 class _PhoneLoginPageState extends State<PhoneLoginPage> {
@@ -180,42 +213,66 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
 
     if (phone.length != 10) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('10 અંકનો મોબાઇલ નંબર લખો')),
+        const SnackBar(
+          content: Text('10 અંકનો મોબાઇલ નંબર લખો'),
+        ),
       );
       return;
     }
 
     setState(() => loading = true);
 
-    await FirebaseAuth.instance.verifyPhoneNumber(
-      phoneNumber: '+91$phone',
-      verificationCompleted: (credential) async {
-        await FirebaseAuth.instance.signInWithCredential(credential);
-      },
-      verificationFailed: (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error.message ?? 'OTP મોકલી શકાયો નથી')),
-          );
-        }
-      },
-      codeSent: (id, token) {
-        if (!mounted) return;
-        setState(() {
-          verificationId = id;
-          otpSent = true;
-          loading = false;
-        });
-      },
-      codeAutoRetrievalTimeout: (id) {
-        verificationId = id;
-      },
-    );
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '+91$phone',
 
-    if (mounted) setState(() => loading = false);
+        verificationCompleted: (credential) async {
+          await FirebaseAuth.instance
+              .signInWithCredential(credential);
+        },
+
+        verificationFailed: (error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  error.message ?? 'OTP મોકલી શકાયો નથી',
+                ),
+              ),
+            );
+          }
+        },
+
+        codeSent: (id, token) {
+          if (!mounted) return;
+
+          setState(() {
+            verificationId = id;
+            otpSent = true;
+            loading = false;
+          });
+        },
+
+        codeAutoRetrievalTimeout: (id) {
+          verificationId = id;
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ભૂલ: $e')),
+        );
+      }
+    }
+
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   Future<void> verifyOTP() async {
+    if (verificationId.isEmpty) return;
+
     try {
       setState(() => loading = true);
 
@@ -224,16 +281,21 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         smsCode: otpController.text.trim(),
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      await FirebaseAuth.instance
+          .signInWithCredential(credential);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ખોટો OTP. ફરી પ્રયાસ કરો.')),
+          const SnackBar(
+            content: Text('ખોટો OTP. ફરી પ્રયાસ કરો.'),
+          ),
         );
       }
     }
 
-    if (mounted) setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   @override
@@ -262,15 +324,18 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                tr('મોબાઇલ નંબરથી લોગિન કરો',
-                    'मोबाइल नंबर से लॉगिन करें',
-                    'Login with mobile number'),
+                tr(
+                  'મોબાઇલ નંબરથી લોગિન કરો',
+                  'मोबाइल नंबर से लॉगिन करें',
+                  'Login with mobile number',
+                ),
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 25),
+
               if (!otpSent)
                 TextField(
                   controller: phoneController,
@@ -292,7 +357,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                     border: OutlineInputBorder(),
                   ),
                 ),
+
               const SizedBox(height: 15),
+
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -301,7 +368,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                       : (otpSent ? verifyOTP : sendOTP),
                   child: loading
                       ? const CircularProgressIndicator()
-                      : Text(otpSent ? 'OTP ચકાસો' : 'OTP મોકલો'),
+                      : Text(
+                          otpSent ? 'OTP ચકાસો' : 'OTP મોકલો',
+                        ),
                 ),
               ),
             ],
@@ -333,17 +402,21 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
+
       body: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           children: [
             const SizedBox(height: 20),
+
             const Icon(
               Icons.directions_car_filled,
               size: 85,
               color: Colors.green,
             ),
+
             const SizedBox(height: 12),
+
             const Text(
               'Gujarat Vehicle Market',
               style: TextStyle(
@@ -351,7 +424,9 @@ class HomePage extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 30),
+
             _homeButton(
               context,
               tr('વાહન ખરીદો', 'वाहन खरीदें', 'Buy Vehicle'),
@@ -365,7 +440,9 @@ class HomePage extends StatelessWidget {
                 );
               },
             ),
+
             const SizedBox(height: 18),
+
             _homeButton(
               context,
               tr('વાહન વેચો', 'वाहन बेचें', 'Sell Vehicle'),
@@ -412,7 +489,8 @@ class BuyVehiclesPage extends StatefulWidget {
   const BuyVehiclesPage({super.key});
 
   @override
-  State<BuyVehiclesPage> createState() => _BuyVehiclesPageState();
+  State<BuyVehiclesPage> createState() =>
+      _BuyVehiclesPageState();
 }
 
 class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
@@ -434,15 +512,21 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
     super.dispose();
   }
 
-  num? get minPrice => num.tryParse(minPriceController.text.trim());
-  num? get maxPrice => num.tryParse(maxPriceController.text.trim());
+  num? get minPrice =>
+      num.tryParse(minPriceController.text.trim());
+
+  num? get maxPrice =>
+      num.tryParse(maxPriceController.text.trim());
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('વાહન ખરીદો', 'वाहन खरीदें', 'Buy Vehicle')),
+        title: Text(
+          tr('વાહન ખરીદો', 'वाहन खरीदें', 'Buy Vehicle'),
+        ),
       ),
+
       body: Column(
         children: [
           Padding(
@@ -463,11 +547,15 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                   }).toList(),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => selectedCategory = value);
+                      setState(() {
+                        selectedCategory = value;
+                      });
                     }
                   },
                 ),
+
                 const SizedBox(height: 10),
+
                 TextField(
                   controller: searchController,
                   decoration: InputDecoration(
@@ -483,10 +571,14 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                     ),
                   ),
                   onChanged: (value) {
-                    setState(() => searchText = value.toLowerCase());
+                    setState(() {
+                      searchText = value.toLowerCase();
+                    });
                   },
                 ),
+
                 const SizedBox(height: 10),
+
                 Row(
                   children: [
                     Expanded(
@@ -500,7 +592,9 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
+
                     const SizedBox(width: 10),
+
                     Expanded(
                       child: TextField(
                         controller: maxPriceController,
@@ -514,7 +608,9 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 10),
+
                 DropdownButtonFormField<String>(
                   value: sortBy,
                   decoration: const InputDecoration(
@@ -536,35 +632,56 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                     ),
                   ],
                   onChanged: (value) {
-                    if (value != null) setState(() => sortBy = value);
+                    if (value != null) {
+                      setState(() => sortBy = value);
+                    }
                   },
                 ),
               ],
             ),
           ),
+
           const Divider(),
+
           Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            child: StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('vehicles')
-                  .where('category', isEqualTo: selectedCategory)
+                  .where(
+                    'category',
+                    isEqualTo: selectedCategory,
+                  )
                   .snapshots(),
+
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(child: Text('ડેટા લોડ કરવામાં ભૂલ'));
+                  return const Center(
+                    child: Text('ડેટા લોડ કરવામાં ભૂલ'),
+                  );
                 }
 
                 if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
                 }
 
                 final docs = snapshot.data!.docs.where((doc) {
                   final data = doc.data();
+
                   final title =
-                      (data['title'] ?? '').toString().toLowerCase();
+                      (data['title'] ?? '')
+                          .toString()
+                          .toLowerCase();
+
                   final model =
-                      (data['model'] ?? '').toString().toLowerCase();
+                      (data['model'] ?? '')
+                          .toString()
+                          .toLowerCase();
+
                   final priceValue = data['price'];
+
                   final price = priceValue is num
                       ? priceValue
                       : num.tryParse('$priceValue') ?? 0;
@@ -575,8 +692,15 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                     return false;
                   }
 
-                  if (minPrice != null && price < minPrice!) return false;
-                  if (maxPrice != null && price > maxPrice!) return false;
+                  if (minPrice != null &&
+                      price < minPrice!) {
+                    return false;
+                  }
+
+                  if (maxPrice != null &&
+                      price > maxPrice!) {
+                    return false;
+                  }
 
                   return true;
                 }).toList();
@@ -584,29 +708,39 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                 docs.sort((a, b) {
                   final av = a.data()['price'];
                   final bv = b.data()['price'];
-                  final aPrice =
-                      av is num ? av : num.tryParse('$av') ?? 0;
-                  final bPrice =
-                      bv is num ? bv : num.tryParse('$bv') ?? 0;
+
+                  final aPrice = av is num
+                      ? av
+                      : num.tryParse('$av') ?? 0;
+
+                  final bPrice = bv is num
+                      ? bv
+                      : num.tryParse('$bv') ?? 0;
 
                   if (sortBy == 'ઓછી કિંમત પહેલા') {
                     return aPrice.compareTo(bPrice);
                   }
+
                   if (sortBy == 'વધુ કિંમત પહેલા') {
                     return bPrice.compareTo(aPrice);
                   }
 
                   final aTime = a.data()['createdAt'];
                   final bTime = b.data()['createdAt'];
-                  if (aTime is Timestamp && bTime is Timestamp) {
+
+                  if (aTime is Timestamp &&
+                   bTime is Timestamp) {
                     return bTime.compareTo(aTime);
                   }
+
                   return 0;
                 });
 
                 if (docs.isEmpty) {
                   return const Center(
-                    child: Text('હાલમાં કોઈ વાહનની જાહેરાત નથી.'),
+                    child: Text(
+                      'હાલમાં કોઈ વાહનની જાહેરાત નથી.',
+                    ),
                   );
                 }
 
@@ -614,6 +748,7 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
                   itemCount: docs.length,
                   itemBuilder: (context, index) {
                     final doc = docs[index];
+
                     return VehicleCard(
                       vehicleId: doc.id,
                       data: doc.data(),
@@ -627,7 +762,8 @@ class _BuyVehiclesPageState extends State<BuyVehiclesPage> {
       ),
     );
   }
-}// ---------------- VEHICLE CARD ----------------
+}  
+// ---------------- VEHICLE CARD ----------------
 
 class VehicleCard extends StatelessWidget {
   final String vehicleId;
@@ -650,28 +786,39 @@ class VehicleCard extends StatelessWidget {
           child: Wrap(
             children: [
               ListTile(
-                leading: const Icon(Icons.call, color: Colors.green),
+                leading: const Icon(
+                  Icons.call,
+                  color: Colors.green,
+                ),
                 title: const Text('કોલ કરો'),
                 onTap: () async {
                   Navigator.pop(context);
                   final uri = Uri.parse('tel:$phone');
+
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(uri);
                   }
                 },
               ),
+
               ListTile(
-                leading: const Icon(Icons.chat, color: Colors.green),
+                leading: const Icon(
+                  Icons.chat,
+                  color: Colors.green,
+                ),
                 title: const Text('WhatsApp કરો'),
                 onTap: () async {
                   Navigator.pop(context);
+
                   final cleanPhone = phone.replaceAll(
                     RegExp(r'[^0-9]'),
                     '',
                   );
+
                   final uri = Uri.parse(
                     'https://wa.me/$cleanPhone',
                   );
+
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(
                       uri,
@@ -692,7 +839,9 @@ class VehicleCard extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('જાહેરાત ડિલીટ કરવી છે?'),
-        content: const Text('આ જાહેરાત કાયમ માટે ડિલીટ થશે.'),
+        content: const Text(
+          'આ જાહેરાત કાયમ માટે ડિલીટ થશે.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -709,7 +858,9 @@ class VehicleCard extends StatelessWidget {
     if (confirm != true) return;
 
     try {
-      final photos = List<String>.from(data['imageUrls'] ?? []);
+      final photos = List<String>.from(
+        data['imageUrls'] ?? [],
+      );
 
       await FirebaseFirestore.instance
           .collection('vehicles')
@@ -718,19 +869,25 @@ class VehicleCard extends StatelessWidget {
 
       for (final url in photos) {
         try {
-          await FirebaseStorage.instance.refFromURL(url).delete();
+          await FirebaseStorage.instance
+              .refFromURL(url)
+              .delete();
         } catch (_) {}
       }
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('જાહેરાત ડિલીટ થઈ ગઈ')),
+          const SnackBar(
+            content: Text('જાહેરાત ડિલીટ થઈ ગઈ'),
+          ),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ડિલીટ કરવામાં ભૂલ: $e')),
+          SnackBar(
+            content: Text('ડિલીટ કરવામાં ભૂલ: $e'),
+          ),
         );
       }
     }
@@ -742,12 +899,17 @@ class VehicleCard extends StatelessWidget {
     final ownerUid = (data['ownerUid'] ?? '').toString();
     final isOwner = user != null && user.uid == ownerUid;
 
-    final title = (data['title'] ?? data['model'] ?? 'વાહન').toString();
+    final title = (data['title'] ?? data['model'] ?? 'વાહન')
+        .toString();
+
     final price = (data['price'] ?? '').toString();
     final location = (data['location'] ?? '').toString();
     final description = (data['description'] ?? '').toString();
     final phone = (data['phone'] ?? '').toString();
-    final images = List<String>.from(data['imageUrls'] ?? []);
+
+    final images = List<String>.from(
+      data['imageUrls'] ?? [],
+    );
 
     return Card(
       margin: const EdgeInsets.symmetric(
@@ -776,14 +938,19 @@ class VehicleCard extends StatelessWidget {
                           height: 190,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.directions_car, size: 80),
+                              const Icon(
+                            Icons.directions_car,
+                            size: 80,
+                          ),
                         ),
                       ),
                     );
                   },
                 ),
               ),
+
             const SizedBox(height: 10),
+
             Text(
               title,
               style: const TextStyle(
@@ -791,6 +958,7 @@ class VehicleCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             Text(
               '₹ $price',
               style: const TextStyle(
@@ -799,23 +967,29 @@ class VehicleCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             if (location.isNotEmpty)
               Text('📍 $location'),
+
             if (description.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 5),
                 child: Text(description),
               ),
+
             const SizedBox(height: 10),
+
             Wrap(
               spacing: 8,
               children: [
                 if (!isOwner && phone.isNotEmpty)
                   ElevatedButton.icon(
-                    onPressed: () => _contactSeller(context, phone),
+                    onPressed: () =>
+                        _contactSeller(context, phone),
                     icon: const Icon(Icons.call),
                     label: const Text('સંપર્ક કરો'),
                   ),
+
                 if (!isOwner && user != null)
                   OutlinedButton.icon(
                     onPressed: () {
@@ -833,6 +1007,7 @@ class VehicleCard extends StatelessWidget {
                     icon: const Icon(Icons.chat),
                     label: const Text('ચેટ કરો'),
                   ),
+
                 if (isOwner)
                   IconButton(
                     tooltip: 'મારી જાહેરાત ડિલીટ કરો',
@@ -857,7 +1032,8 @@ class SellVehiclePage extends StatefulWidget {
   const SellVehiclePage({super.key});
 
   @override
-  State<SellVehiclePage> createState() => _SellVehiclePageState();
+  State<SellVehiclePage> createState() =>
+      _SellVehiclePageState();
 }
 
 class _SellVehiclePageState extends State<SellVehiclePage> {
@@ -888,16 +1064,21 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
         );
       });
 
-      if (images.length + selectedImages.length > 5) {
+      if (selectedImages.length >= 5 &&
+          images.length > 5) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('વધુમાં વધુ 5 ફોટા પસંદ કરી શકો છો.'),
+            content: Text(
+              'વધુમાં વધુ 5 ફોટા પસંદ કરી શકો છો.',
+            ),
           ),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ફોટા પસંદ કરવામાં ભૂલ: $e')),
+        SnackBar(
+          content: Text('ફોટા પસંદ કરવામાં ભૂલ: $e'),
+        ),
       );
     }
   }
@@ -909,7 +1090,9 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
 
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('પહેલા લોગિન કરો')),
+        const SnackBar(
+          content: Text('પહેલા લોગિન કરો'),
+        ),
       );
       return;
     }
@@ -926,7 +1109,9 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
             .ref()
             .child('vehicle_photos')
             .child(user.uid)
-            .child('${DateTime.now().millisecondsSinceEpoch}_$i.jpg');
+            .child(
+              '${DateTime.now().millisecondsSinceEpoch}_$i.jpg',
+            );
 
         await ref.putFile(file);
 
@@ -934,7 +1119,9 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
         uploadedUrls.add(url);
       }
 
-      await FirebaseFirestore.instance.collection('vehicles').add({
+      await FirebaseFirestore.instance
+          .collection('vehicles')
+          .add({
         'ownerUid': user.uid,
         'category': category,
         'title': titleController.text.trim(),
@@ -951,7 +1138,9 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('તમારી જાહેરાત સફળતાપૂર્વક ઉમેરાઈ ગઈ!'),
+          content: Text(
+            'તમારી જાહેરાત સફળતાપૂર્વક ઉમેરાઈ ગઈ!',
+          ),
         ),
       );
 
@@ -959,18 +1148,24 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
     } catch (e) {
       for (final url in uploadedUrls) {
         try {
-          await FirebaseStorage.instance.refFromURL(url).delete();
+          await FirebaseStorage.instance
+              .refFromURL(url)
+              .delete();
         } catch (_) {}
       }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('જાહેરાત ઉમેરવામાં ભૂલ: $e')),
+          SnackBar(
+            content: Text('જાહેરાત ઉમેરવામાં ભૂલ: $e'),
+          ),
         );
       }
     }
 
-    if (mounted) setState(() => uploading = false);
+    if (mounted) {
+      setState(() => uploading = false);
+    }
   }
 
   @override
@@ -987,7 +1182,10 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('વાહન વેચો')),
+      appBar: AppBar(
+        title: const Text('વાહન વેચો'),
+      ),
+
       body: Form(
         key: formKey,
         child: ListView(
@@ -1000,39 +1198,79 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
                 border: OutlineInputBorder(),
               ),
               items: const [
-                DropdownMenuItem(value: 'કાર', child: Text('કાર')),
-                DropdownMenuItem(value: 'બાઈક', child: Text('બાઈક')),
-                DropdownMenuItem(value: 'ટ્રક', child: Text('ટ્રક')),
-                DropdownMenuItem(value: 'ટ્રેક્ટર', child: Text('ટ્રેક્ટર')),
+                DropdownMenuItem(
+                  value: 'કાર',
+                  child: Text('કાર'),
+                ),
+                DropdownMenuItem(
+                  value: 'બાઈક',
+                  child: Text('બાઈક'),
+                ),
+                DropdownMenuItem(
+                  value: 'ટ્રક',
+                  child: Text('ટ્રક'),
+                ),
+                DropdownMenuItem(
+                  value: 'ટ્રેક્ટર',
+                  child: Text('ટ્રેક્ટર'),
+                ),
               ],
               onChanged: (value) {
-                if (value != null) setState(() => category = value);
+                if (value != null) {
+                  setState(() => category = value);
+                }
               },
             ),
+
             const SizedBox(height: 12),
-            _input(titleController, 'વાહનનું નામ', required: true),
-            _input(modelController, 'મોડેલ'),
+
+            _input(
+              titleController,
+              'વાહનનું નામ',
+              required: true,
+            ),
+
+            _input(
+              modelController,
+              'મોડેલ',
+            ),
+
             _input(
               priceController,
               'કિંમત',
               required: true,
               number: true,
             ),
-            _input(locationController, 'શહેર / ગામ', required: true),
-            _input(descriptionController, 'વાહનની માહિતી'),
+
+            _input(
+              locationController,
+              'શહેર / ગામ',
+              required: true,
+            ),
+
+            _input(
+              descriptionController,
+              'વાહનની માહિતી',
+            ),
+
             _input(
               phoneController,
               'મોબાઇલ નંબર',
               number: true,
             ),
+
             const SizedBox(height: 15),
+
             OutlinedButton.icon(
-              onPressed: selectedImages.length >= 5 ? null : pickImages,
+              onPressed: selectedImages.length >= 5
+                  ? null
+                  : pickImages,
               icon: const Icon(Icons.photo_library),
               label: Text(
                 'ફોટા પસંદ કરો (${selectedImages.length}/5)',
               ),
             ),
+
             if (selectedImages.isNotEmpty)
               SizedBox(
                 height: 100,
@@ -1050,6 +1288,7 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
                             height: 90,
                             fit: BoxFit.cover,
                           ),
+
                           Positioned(
                             right: 0,
                             top: 0,
@@ -1071,11 +1310,15 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
                   },
                 ),
               ),
+
             const SizedBox(height: 20),
+
             SizedBox(
               height: 52,
               child: ElevatedButton(
-                onPressed: uploading ? null : saveVehicle,
+                onPressed: uploading
+                    ? null
+                    : saveVehicle,
                 child: uploading
                     ? const CircularProgressIndicator()
                     : const Text(
@@ -1107,7 +1350,8 @@ class _SellVehiclePageState extends State<SellVehiclePage> {
           border: const OutlineInputBorder(),
         ),
         validator: (value) {
-          if (required && (value == null || value.trim().isEmpty)) {
+          if (required &&
+              (value == null || value.trim().isEmpty)) {
             return 'આ માહિતી લખવી જરૂરી છે';
           }
 
@@ -1148,6 +1392,7 @@ class _ChatPageState extends State<ChatPage> {
   String get roomId {
     final user = FirebaseAuth.instance.currentUser!;
     final ids = [user.uid, widget.sellerUid]..sort();
+
     return '${widget.vehicleId}_${ids[0]}_${ids[1]}';
   }
 
@@ -1160,8 +1405,9 @@ class _ChatPageState extends State<ChatPage> {
     messageController.clear();
 
     try {
-      final roomRef =
-          FirebaseFirestore.instance.collection('chats').doc(roomId);
+      final roomRef = FirebaseFirestore.instance
+          .collection('chats')
+          .doc(roomId);
 
       await roomRef.set({
         'vehicleId': widget.vehicleId,
@@ -1178,7 +1424,9 @@ class _ChatPageState extends State<ChatPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('મેસેજ મોકલવામાં ભૂલ: $e')),
+          SnackBar(
+            content: Text('મેસેજ મોકલવામાં ભૂલ: $e'),
+          ),
         );
       }
     }
@@ -1198,17 +1446,26 @@ class _ChatPageState extends State<ChatPage> {
       appBar: AppBar(
         title: Text(widget.vehicleTitle),
       ),
+
       body: Column(
         children: [
           Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            child: StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('chats')
                   .doc(roomId)
                   .collection('messages')
                   .orderBy('createdAt')
                   .snapshots(),
+
               builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('ચેટ લોડ કરવામાં ભૂલ'),
+                  );
+                }
+
                 if (!snapshot.hasData) {
                   return const Center(
                     child: CircularProgressIndicator(),
@@ -1228,14 +1485,18 @@ class _ChatPageState extends State<ChatPage> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final data = messages[index].data();
-                    final isMine = data['senderUid'] == user.uid;
+
+                    final isMine =
+                        data['senderUid'] == user.uid;
 
                     return Align(
                       alignment: isMine
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
                       child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 5),
+                        margin: const EdgeInsets.symmetric(
+                        vertical: 5,
+                        ),
                         padding: const EdgeInsets.all(12),
                         constraints: const BoxConstraints(
                           maxWidth: 280,
@@ -1256,6 +1517,7 @@ class _ChatPageState extends State<ChatPage> {
               },
             ),
           ),
+
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(8),
@@ -1271,6 +1533,7 @@ class _ChatPageState extends State<ChatPage> {
                       onSubmitted: (_) => sendMessage(),
                     ),
                   ),
+
                   IconButton(
                     onPressed: sendMessage,
                     icon: const Icon(
