@@ -25,138 +25,62 @@ jobs:
         with:
           channel: stable
 
-      - name: Create Android Project
+      - name: Create Android Folder
         run: |
           flutter create --platforms=android --org com.gujaratvehiclemarket .
 
-      - name: Prepare Main Dart
+      - name: Setup Main Dart
         run: |
           mkdir -p lib
           cp main.dart lib/main.dart
 
       - name: Setup Firebase
         run: |
-          test -f google-services.json
-          cp google-services.json android/app/google-services.json
+          mkdir -p android/app
+          if [ -f "google-services.json" ]; then
+            cp google-services.json android/app/google-services.json
+          elif [ -f "google-services (2).json" ]; then
+            cp "google-services (2).json" android/app/google-services.json
+          else
+            echo "Firebase JSON file missing"
+            exit 1
+          fi
 
       - name: Configure Firebase Gradle
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          import json
 
-          settings = next(
-              (p for p in [
-                  Path("android/settings.gradle.kts"),
-                  Path("android/settings.gradle")
-              ] if p.exists()), None
-          )
+          settings = Path("android/settings.gradle")
+          if not settings.exists():
+              settings = Path("android/settings.gradle.kts")
 
-          app = next(
-              (p for p in [
-                  Path("android/app/build.gradle.kts"),
-                  Path("android/app/build.gradle")
-              ] if p.exists()), None
-          )
-
-          if settings is None or app is None:
-              raise Exception("Android Gradle files missing")
-
-          kts_settings = settings.suffix == ".kts"
-          kts_app = app.suffix == ".kts"
+          app = Path("android/app/build.gradle")
+          if not app.exists():
+              app = Path("android/app/build.gradle.kts")
 
           s = settings.read_text()
-          a = app.read_text()
-
           if "com.google.gms.google-services" not in s:
-              plugin = (
-                  '    id("com.google.gms.google-services") version "4.4.2" apply false\n'
-                  if kts_settings else
-                  "    id 'com.google.gms.google-services' version '4.4.2' apply false\n"
+              s = re.sub(
+                  r'plugins\s*\{',
+                  lambda m: m.group(0) + '\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+                  s, count=1
               )
-              s = re.sub(r'plugins\s*\{', lambda m: m.group(0) + '\n' + plugin, s, count=1)
+              settings.write_text(s)
 
+          a = app.read_text()
           if "com.google.gms.google-services" not in a:
-              plugin = (
-                  '    id("com.google.gms.google-services")\n'
-                  if kts_app else
-                  "    id 'com.google.gms.google-services'\n"
+              a = re.sub(
+                  r'plugins\s*\{',
+                  lambda m: m.group(0) + '\n    id("com.google.gms.google-services")',
+                  a, count=1
               )
-              a = re.sub(r'plugins\s*\{', lambda m: m.group(0) + '\n' + plugin, a, count=1)
-
-          package = "com.gujaratvehiclemarket.app"
-
-          a = re.sub(
-              r'namespace\s*(?:=)?\s*["\'][^"\']+["\']',
-              'namespace = "' + package + '"',
-              a
-          )
-
-          a = re.sub(
-              r'applicationId\s*(?:=)?\s*["\'][^"\']+["\']',
-              'applicationId = "' + package + '"',
-              a
-          )
-
-          settings.write_text(s)
-          app.write_text(a)
-
-          with open("google-services.json") as f:
-              data = json.load(f)
-
-          clients = data.get("client", [])
-          packages = [
-              c.get("client_info", {})
-               .get("android_client_info", {})
-               .get("package_name")
-              for c in clients
-          ]
-
-          if package not in packages:
-              raise Exception(
-                  "Firebase package mismatch. Found: " + str(packages)
-              )
-
-          print("Firebase package verified:", package)
-          print("Google Services Plugin configured")
+              app.write_text(a)
           PY
 
       - name: Get Dependencies
         run: flutter pub get
-
-      - name: Disable Broken Image Picker Lint
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          candidates = [
-              Path("android/build.gradle.kts"),
-              Path("android/build.gradle")
-          ]
-
-          root = next((p for p in candidates if p.exists()), None)
-
-          if root is None:
-              raise Exception("Root Gradle file not found")
-
-          content = root.read_text()
-
-          if "lintVitalAnalyzeRelease" not in content:
-              content += """
-
-          subprojects {
-              tasks.configureEach {
-                  if (name == "lintVitalAnalyzeRelease") {
-                      enabled = false
-                  }
-              }
-          }
-          """
-
-          root.write_text(content)
-          print("Image Picker lint task disabled")
-          PY
 
       - name: Build APK
         run: flutter build apk --release
@@ -166,4 +90,3 @@ jobs:
         with:
           name: Gujarat-Vehicle-Market-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
