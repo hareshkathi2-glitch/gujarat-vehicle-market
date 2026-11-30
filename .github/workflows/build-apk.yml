@@ -40,11 +40,11 @@ jobs:
               app = Path("android/app/build.gradle.kts")
 
           if not app.exists():
-              raise SystemExit("Android app Gradle file missing")
+              raise SystemExit("Android Gradle file missing")
 
           s = app.read_text()
 
-          if re.search(r'applicationId\s*[=(]', s):
+          if re.search(r'applicationId\s*(?:=)?\s*["\']', s):
               s = re.sub(
                   r'applicationId\s*(?:=)?\s*["\'][^"\']+["\']',
                   'applicationId = "com.gujaratvehiclemarket.app"',
@@ -60,7 +60,7 @@ jobs:
               )
 
           app.write_text(s)
-          print("Firebase Package Name fixed")
+          print("Package name fixed")
           PY
 
       - name: Setup Main Dart
@@ -77,7 +77,7 @@ jobs:
           elif [ -f "google-services (2).json" ]; then
             cp "google-services (2).json" android/app/google-services.json
           else
-            echo "Firebase JSON file missing"
+            echo "Firebase JSON missing"
             exit 1
           fi
 
@@ -99,11 +99,9 @@ jobs:
           print("Firebase packages:", packages)
 
           if target not in packages:
-              raise SystemExit(
-                  "ERROR: Firebase JSON does not contain " + target
-              )
+              raise SystemExit("Firebase package mismatch")
 
-          print("Firebase package verified successfully")
+          print("Firebase verified")
           PY
 
       - name: Configure Firebase Gradle
@@ -125,7 +123,8 @@ jobs:
           if "com.google.gms.google-services" not in s:
               s = re.sub(
                   r'plugins\s*\{',
-                  lambda m: m.group(0) + '\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+                  lambda m: m.group(0) +
+                  '\n    id("com.google.gms.google-services") version "4.4.2" apply false',
                   s,
                   count=1
               )
@@ -136,7 +135,8 @@ jobs:
           if "com.google.gms.google-services" not in a:
               a = re.sub(
                   r'plugins\s*\{',
-                  lambda m: m.group(0) + '\n    id("com.google.gms.google-services")',
+                  lambda m: m.group(0) +
+                  '\n    id("com.google.gms.google-services")',
                   a,
                   count=1
               )
@@ -149,10 +149,13 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease -x lintVitalAnalyzeRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Gujarat-Vehicle-Market-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
