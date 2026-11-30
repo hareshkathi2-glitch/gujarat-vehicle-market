@@ -154,8 +154,30 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease -x lintVitalAnalyzeRelease
 
+      - name: Find APK
+        run: |
+          echo "Searching for APK..."
+
+          APK_PATH=$(find android/app/build/outputs build/app/outputs \
+            -type f -name "*.apk" 2>/dev/null | head -n 1)
+
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: APK file not found"
+            find android -type f -name "*.apk"
+            exit 1
+          fi
+
+          echo "APK found: $APK_PATH"
+
+          mkdir -p artifacts
+
+          cp "$APK_PATH" artifacts/Gujarat-Vehicle-Market.apk
+
+          ls -lh artifacts/
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Gujarat-Vehicle-Market-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: artifacts/Gujarat-Vehicle-Market.apk
+          if-no-files-found: error
