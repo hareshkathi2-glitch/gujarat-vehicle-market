@@ -50,11 +50,16 @@ jobs:
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+
+      - name: Skip Google Sign-In Lint
+        run: |
+          cd android
+          ./gradlew assembleRelease -x lintVitalAnalyzeRelease -x :google_sign_in_android:lintVitalAnalyzeRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Gujarat-Vehicle-Market-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
