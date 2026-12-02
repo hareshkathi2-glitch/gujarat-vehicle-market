@@ -55,3 +55,4 @@ jobs:
         with:
           name: Gujarat-Vehicle-Market-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          
