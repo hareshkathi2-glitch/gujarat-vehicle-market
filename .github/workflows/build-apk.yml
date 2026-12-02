@@ -1,183 +1,213 @@
 name: Build Gujarat Vehicle Market APK
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
+  - name: Setup Flutter
+    uses: subosito/flutter-action@v2
+    with:
+      channel: stable
 
-      - name: Create Android Folder
-        run: |
-          flutter create --platforms=android --org com.gujaratvehiclemarket .
+  - name: Find Main Dart File
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import subprocess
+      import shutil
 
-      - name: Fix Firebase Package Name
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+      files = subprocess.check_output(
+          ["git", "ls-files", "-z"]
+      ).decode().split("\0")
 
-          app = Path("android/app/build.gradle")
-          if not app.exists():
-              app = Path("android/app/build.gradle.kts")
+      priority = [
+          "main.dart",
+          "lib/main.dart",
+          "main(4).dart",
+          "main (4).dart"
+      ]
 
-          if not app.exists():
-              raise SystemExit("Android Gradle file missing")
+      source = None
 
-          s = app.read_text()
+      for name in priority:
+          if name in files and Path(name).is_file():
+              source = Path(name)
+              break
 
-          if re.search(r'applicationId\s*(?:=)?\s*["\']', s):
-              s = re.sub(
-                  r'applicationId\s*(?:=)?\s*["\'][^"\']+["\']',
-                  'applicationId = "com.gujaratvehiclemarket.app"',
-                  s,
-                  count=1
-              )
-          else:
-              s = re.sub(
-                  r'defaultConfig\s*\{',
-                  'defaultConfig {\n        applicationId = "com.gujaratvehiclemarket.app"',
-                  s,
-                  count=1
-              )
+      if source is None:
+          for name in files:
+              p = Path(name)
+              if p.name.startswith("main") and p.suffix == ".dart":
+                  source = p
+                  break
 
-          app.write_text(s)
-          print("Package name fixed")
-          PY
+      if source is None:
+          raise SystemExit(
+              "ERROR: Main Dart file not found. Upload main.dart to GitHub."
+          )
 
-      - name: Setup Main Dart
-        run: |
-          mkdir -p lib
-          cp main.dart lib/main.dart
+      shutil.copyfile(source, "/tmp/app_main.dart")
+      print("Main Dart found:", source)
+      PY
 
-      - name: Setup Firebase
-        run: |
-          mkdir -p android/app
+  - name: Create Android Folder
+    run: |
+      flutter create --platforms=android --org com.gujaratvehiclemarket .
 
-          if [ -f "google-services.json" ]; then
-            cp google-services.json android/app/google-services.json
-          elif [ -f "google-services (2).json" ]; then
-            cp "google-services (2).json" android/app/google-services.json
-          else
-            echo "Firebase JSON missing"
-            exit 1
-          fi
+  - name: Setup Main Dart
+    run: |
+      mkdir -p lib
+      cp /tmp/app_main.dart lib/main.dart
+      echo "Main Dart installed successfully"
 
-          python3 - <<'PY'
-          import json
+  - name: Fix Firebase Package Name
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import re
 
-          with open("android/app/google-services.json") as f:
-              data = json.load(f)
+      app = Path("android/app/build.gradle")
+      if not app.exists():
+          app = Path("android/app/build.gradle.kts")
 
-          target = "com.gujaratvehiclemarket.app"
+      if not app.exists():
+          raise SystemExit("Android Gradle file missing")
 
-          packages = [
-              c.get("client_info", {}).get(
-                  "android_client_info", {}
-              ).get("package_name")
-              for c in data.get("client", [])
-          ]
+      s = app.read_text()
 
-          print("Firebase packages:", packages)
+      s = re.sub(
+          r'applicationId\s*(?:=)?\s*["\'][^"\']+["\']',
+          'applicationId = "com.gujaratvehiclemarket.app"',
+          s,
+          count=1
+      )
 
-          if target not in packages:
-              raise SystemExit("Firebase package mismatch")
+      app.write_text(s)
+      print("Package name fixed")
+      PY
 
-          print("Firebase verified")
-          PY
+  - name: Setup Firebase
+    run: |
+      mkdir -p android/app
 
-      - name: Configure Firebase Gradle
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+      if [ -f "google-services.json" ]; then
+        cp google-services.json android/app/google-services.json
+      elif [ -f "google-services (2).json" ]; then
+        cp "google-services (2).json" android/app/google-services.json
+      else
+        echo "Firebase JSON missing"
+        exit 1
+      fi
 
-          settings = Path("android/settings.gradle")
-          if not settings.exists():
-              settings = Path("android/settings.gradle.kts")
+      python3 - <<'PY'
+      import json
 
-          app = Path("android/app/build.gradle")
-          if not app.exists():
-              app = Path("android/app/build.gradle.kts")
+      with open("android/app/google-services.json") as f:
+          data = json.load(f)
 
-          s = settings.read_text()
+      target = "com.gujaratvehiclemarket.app"
 
-          if "com.google.gms.google-services" not in s:
-              s = re.sub(
-                  r'plugins\s*\{',
-                  lambda m: m.group(0) +
-                  '\n    id("com.google.gms.google-services") version "4.4.2" apply false',
-                  s,
-                  count=1
-              )
-              settings.write_text(s)
+      packages = [
+          c.get("client_info", {}).get(
+              "android_client_info", {}
+          ).get("package_name")
+          for c in data.get("client", [])
+      ]
 
-          a = app.read_text()
+      print("Firebase packages:", packages)
 
-          if "com.google.gms.google-services" not in a:
-              a = re.sub(
-                  r'plugins\s*\{',
-                  lambda m: m.group(0) +
-                  '\n    id("com.google.gms.google-services")',
-                  a,
-                  count=1
-              )
-              app.write_text(a)
+      if target not in packages:
+          raise SystemExit("Firebase package mismatch")
 
-          print("Firebase Gradle configured")
-          PY
+      print("Firebase verified")
+      PY
 
-      - name: Get Dependencies
-        run: flutter pub get
+  - name: Configure Firebase Gradle
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import re
 
-      - name: Build APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease -x lintVitalAnalyzeRelease
+      settings = Path("android/settings.gradle")
+      if not settings.exists():
+          settings = Path("android/settings.gradle.kts")
 
-      - name: Find APK
-        run: |
-          echo "Searching for APK..."
+      app = Path("android/app/build.gradle")
+      if not app.exists():
+          app = Path("android/app/build.gradle.kts")
 
-          APK_PATH=$(find android/app/build/outputs build/app/outputs \
-            -type f -name "*.apk" 2>/dev/null | head -n 1)
+      s = settings.read_text()
 
-          if [ -z "$APK_PATH" ]; then
-            echo "ERROR: APK file not found"
-            find android -type f -name "*.apk"
-            exit 1
-          fi
+      if "com.google.gms.google-services" not in s:
+          s = re.sub(
+              r'plugins\s*\{',
+              lambda m: m.group(0) +
+              '\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+              s,
+              count=1
+          )
+          settings.write_text(s)
 
-          echo "APK found: $APK_PATH"
+      a = app.read_text()
 
-          mkdir -p artifacts
+      if "com.google.gms.google-services" not in a:
+          a = re.sub(
+              r'plugins\s*\{',
+              lambda m: m.group(0) +
+              '\n    id("com.google.gms.google-services")',
+              a,
+              count=1
+          )
+          app.write_text(a)
 
-          cp "$APK_PATH" artifacts/Gujarat-Vehicle-Market.apk
+      print("Firebase Gradle configured")
+      PY
 
-          ls -lh artifacts/
+  - name: Get Dependencies
+    run: flutter pub get
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gujarat-Vehicle-Market-APK
-          path: artifacts/Gujarat-Vehicle-Market.apk
-          if-no-files-found: error
+  - name: Build APK
+    run: |
+      cd android
+      chmod +x gradlew
+      ./gradlew assembleRelease -x lintVitalAnalyzeRelease
+
+  - name: Find APK
+    run: |
+      echo "Searching for APK..."
+
+      APK_PATH=$(find android/app/build/outputs \
+        -type f -name "*.apk" 2>/dev/null | head -n 1)
+
+      if [ -z "$APK_PATH" ]; then
+        echo "ERROR: APK file not found"
+        exit 1
+      fi
+
+      mkdir -p artifacts
+      cp "$APK_PATH" artifacts/Gujarat-Vehicle-Market.apk
+
+      ls -lh artifacts/
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Gujarat-Vehicle-Market-APK
+      path: artifacts/Gujarat-Vehicle-Market.apk
+      if-no-files-found: error
