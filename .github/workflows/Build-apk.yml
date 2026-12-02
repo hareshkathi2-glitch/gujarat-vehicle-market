@@ -29,6 +29,8 @@ jobs:
         run: |
           ls -la
           test -f pubspec.yaml
+          test -f Gujarat_Vehicle_Market_Google_Login_main.dart
+          test -f google-services.json
 
       - name: Create Android Project
         run: |
@@ -37,7 +39,7 @@ jobs:
       - name: Setup Main Dart File
         run: |
           mkdir -p lib
-          cp main.dart lib/main.dart
+          cp Gujarat_Vehicle_Market_Google_Login_main.dart lib/main.dart
 
       - name: Setup Firebase
         run: |
@@ -55,5 +57,4 @@ jobs:
         with:
           name: Gujarat-Vehicle-Market-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-
           
