@@ -34,7 +34,7 @@ jobs:
 
       - name: Create Android Project
         run: |
-          flutter create --platforms=android --org com.gujaratvehiclemarket .
+          flutter create --platforms=android --org com.gujaratvehiclemarket --project-name app .
 
       - name: Setup Main Dart File
         run: |
