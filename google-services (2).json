@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "956676048733-v01cfqv0j9ll7i5qh177ma9r2d48dk8i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gujaratvehiclemarket.app",
+            "certificate_hash": "40d64241995b597d7490986d91a6d38089b1d20a"
+          }
+        },
+        {
           "client_id": "956676048733-mov15bbr514glcme00tk5lk4qgsn475g.apps.googleusercontent.com",
           "client_type": 3
         }
