@@ -46,16 +46,76 @@ jobs:
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
 
+      - name: Enable Google Services Plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("android")
+
+          groovy = root / "build.gradle"
+          kotlin = root / "build.gradle.kts"
+
+          if groovy.exists():
+              p = groovy
+              addition = """
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.google.gms:google-services:4.4.2'
+              }
+          }
+          """
+          elif kotlin.exists():
+              p = kotlin
+              addition = """
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath("com.google.gms:google-services:4.4.2")
+              }
+          }
+          """
+          else:
+              raise SystemExit("Android root Gradle file missing")
+
+          content = p.read_text()
+
+          if "com.google.gms:google-services" not in content:
+              p.write_text(addition + "\n" + content)
+
+          app_groovy = root / "app" / "build.gradle"
+          app_kotlin = root / "app" / "build.gradle.kts"
+
+          if app_groovy.exists():
+              p = app_groovy
+              plugin = "apply plugin: 'com.google.gms.google-services'"
+          elif app_kotlin.exists():
+              p = app_kotlin
+              plugin = 'apply(plugin = "com.google.gms.google-services")'
+          else:
+              raise SystemExit("Android app Gradle file missing")
+
+          content = p.read_text()
+
+          if "com.google.gms.google-services" not in content:
+              p.write_text(content + "\n" + plugin + "\n")
+
+          print("Google Services Plugin configured")
+          PY
+
       - name: Get Flutter Dependencies
         run: flutter pub get
 
       - name: Build Release APK
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease \
-            -x lintVitalAnalyzeRelease \
-            -x :google_sign_in_android:lintVitalAnalyzeRelease
+          flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
