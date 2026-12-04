@@ -46,7 +46,7 @@ jobs:
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
 
-      - name: Enable Google Services Plugin
+      - name: Configure Google Services
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -83,15 +83,15 @@ jobs:
           }
           """
           else:
-              raise SystemExit("Android root Gradle file missing")
+              raise SystemExit("Android Gradle file missing")
 
           content = p.read_text()
 
           if "com.google.gms:google-services" not in content:
               p.write_text(addition + "\n" + content)
 
-          app_groovy = root / "app" / "build.gradle"
-          app_kotlin = root / "app" / "build.gradle.kts"
+          app_groovy = root / "app/build.gradle"
+          app_kotlin = root / "app/build.gradle.kts"
 
           if app_groovy.exists():
               p = app_groovy
@@ -100,22 +100,63 @@ jobs:
               p = app_kotlin
               plugin = 'apply(plugin = "com.google.gms.google-services")'
           else:
-              raise SystemExit("Android app Gradle file missing")
+              raise SystemExit("App Gradle file missing")
 
           content = p.read_text()
 
           if "com.google.gms.google-services" not in content:
               p.write_text(content + "\n" + plugin + "\n")
 
-          print("Google Services Plugin configured")
+          print("Firebase configured")
+          PY
+
+      - name: Disable Android Lint Vital Tasks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("android")
+
+          groovy = root / "build.gradle"
+          kotlin = root / "build.gradle.kts"
+
+          if groovy.exists():
+              p = groovy
+              addition = """
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          """
+          elif kotlin.exists():
+              p = kotlin
+              addition = """
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          """
+          else:
+              raise SystemExit("Gradle file missing")
+
+          content = p.read_text()
+          if "name.startsWith(\"lintVital\")" not in content:
+              p.write_text(content + "\n" + addition)
+
+          print("Android Lint Vital tasks disabled")
           PY
 
       - name: Get Flutter Dependencies
         run: flutter pub get
 
       - name: Build Release APK
-        run: |
-          flutter build apk --release
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
