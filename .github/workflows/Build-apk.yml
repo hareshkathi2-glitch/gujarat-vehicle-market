@@ -36,6 +36,35 @@ jobs:
         run: |
           flutter create --platforms=android --org com.gujaratvehiclemarket --project-name app .
 
+      - name: Restore Stable Android Debug Key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: gujarat-vehicle-market-debug-signing-v1
+
+      - name: Generate Debug Key and Show SHA Fingerprints
+        run: |
+          mkdir -p "$HOME/.android"
+
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
+
+          echo "========== SHA FINGERPRINTS =========="
+          keytool -list -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey | grep -E "SHA1:|SHA256:"
+          echo "======================================"
+
       - name: Setup Main Dart File
         run: |
           mkdir -p lib
@@ -122,31 +151,24 @@ jobs:
 
           if groovy.exists():
               p = groovy
-              addition = """
-          subprojects {
-              tasks.configureEach {
-                  if (name.startsWith("lintVital")) {
-                      enabled = false
-                  }
-              }
-          }
-          """
           elif kotlin.exists():
               p = kotlin
-              addition = """
-          subprojects {
-              tasks.configureEach {
-                  if (name.startsWith("lintVital")) {
-                      enabled = false
-                  }
-              }
-          }
-          """
           else:
               raise SystemExit("Gradle file missing")
 
+          addition = """
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          """
+
           content = p.read_text()
-          if "name.startsWith(\"lintVital\")" not in content:
+
+          if 'name.startsWith("lintVital")' not in content:
               p.write_text(content + "\n" + addition)
 
           print("Android Lint Vital tasks disabled")
