@@ -29,7 +29,7 @@ jobs:
         run: |
           ls -la
           test -f pubspec.yaml
-          test -f Gujarat_Vehicle_Market_Google_Login_main.dart
+          test -f Gujarat_Vehicle_Market_Google_Login_main_fixed.dart
           test -f google-services.json
 
       - name: Create Android Project
@@ -68,7 +68,7 @@ jobs:
       - name: Setup Main Dart File
         run: |
           mkdir -p lib
-          cp Gujarat_Vehicle_Market_Google_Login_main.dart lib/main.dart
+          cp Gujarat_Vehicle_Market_Google_Login_main_fixed.dart lib/main.dart
 
       - name: Setup Firebase
         run: |
